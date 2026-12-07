@@ -1,0 +1,213 @@
+/* ATB Opgaan en afzakken - opmaak in de huisstijl (zoals uitslagensite 3.70 en de ATB Cross-app)
+   VOICE: werkinstrument voor het bestuur, rustig en duidelijk, eenvoudig Nederlands.
+   IDEA: de beslislijst van de laptop als stapel kaarten met een stuurbord, op duim-afstand.
+   PICTURE: per renner een kaart: geel stuurbord, naam, klassewissel (C ↑ B) en de rondetijden die het verschil maken.
+   COLOUR and TYPE: nachtgroen kop met mintlijn, petrol accent, groen = aanpassen, oranje = niet aanpassen; Carlito.
+   LAYOUT: één kolom op de gsm, twee kolommen kaarten vanaf tabletbreedte; beslisbalk onderaan. */
+@font-face { font-family: "Carlito"; font-weight: 400; font-display: swap; src: url(../fonts/carlito-400.woff) format("woff") }
+@font-face { font-family: "Carlito"; font-weight: 700; font-display: swap; src: url(../fonts/carlito-700.woff) format("woff") }
+:root {
+  color-scheme: light dark;
+  --nachtgroen: #0B2B26; --petrol: #0F766E; --mint: #5EEAD4; --oranje: #D9670F; --rood: #C81E24;
+  --bg: #FFFFFF; --surface: #FFFFFF; --surface-alt: #F6F8F7; --ink: #12332E; --muted: #5B6B67; --line: #CFE3DD;
+  --accent: var(--petrol); --ja: #DCFCE7; --ja-rand: #16A34A; --nee: #FFEDD5; --nee-rand: #D9670F; --geel: #FEF3C7;
+  --op: #E7F8EE; --af: #FDECEC; --plate: #FFD200;
+  --f: "Carlito", "Calibri", "Segoe UI", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #121514; --surface: #1A1E1D; --surface-alt: #1F2423; --ink: #ECEFEE; --muted: #A3ABA9; --line: #2C3331; --accent: var(--mint);
+  --ja: #14321F; --ja-rand: #34D399; --nee: #3A2A16; --nee-rand: #FFA24D; --geel: #3A3214; --op: #15291D; --af: #331B1B; --rood: #FF7A7F } }
+:root[data-theme="dark"] {
+  color-scheme: dark; --bg: #121514; --surface: #1A1E1D; --surface-alt: #1F2423; --ink: #ECEFEE; --muted: #A3ABA9; --line: #2C3331; --accent: var(--mint);
+  --ja: #14321F; --ja-rand: #34D399; --nee: #3A2A16; --nee-rand: #FFA24D; --geel: #3A3214; --op: #15291D; --af: #331B1B; --rood: #FF7A7F }
+:root[data-theme="light"] { color-scheme: light }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important } }
+* { box-sizing: border-box; min-width: 0 }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.45 var(--f); overflow-x: clip; -webkit-tap-highlight-color: transparent }
+body.met-balk main { padding-bottom: 96px }
+body.paneel-open { overflow: hidden }
+.wrap { max-width: 1040px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left)); padding-right: max(16px, env(safe-area-inset-right)) }
+.wrap.smal { max-width: 560px }
+h1, h2, h3 { margin: 0; line-height: 1.1; text-wrap: balance }
+h1 { font-size: clamp(28px, 7vw, 38px) }
+h2 { font-size: 21px }
+.sub { color: var(--muted); font-size: 18px; margin: 8px 0 0 }
+.klein { color: var(--muted); font-size: 14px; margin: 6px 0 0 }
+small { font-size: 13px; color: var(--muted); font-weight: 400 }
+.onzichtbaar { position: fixed; left: -9999px; top: 0 }
+.verborgen, [hidden] { display: none !important }
+
+/* kop */
+.kop { background: var(--nachtgroen); color: #fff; padding-top: env(safe-area-inset-top) }
+.kop .wrap { display: flex; align-items: center; gap: 12px; padding-block: 12px }
+.logo { height: 34px; display: block }
+.titel { display: flex; flex-direction: column; line-height: 1.1 }
+.titel b { font-size: 21px }
+.titel span { font-size: 12px; font-weight: 700; color: var(--mint); letter-spacing: .08em; text-transform: uppercase; margin-top: 3px }
+.menu-knop { margin-left: auto; width: 44px; height: 44px; border-radius: 50%; border: 0; background: rgba(255,255,255,.08); color: #fff; cursor: pointer; display: grid; place-items: center }
+.menu-knop svg { width: 20px; height: 20px; fill: currentColor }
+.menu-knop:focus-visible { outline: 2px solid var(--mint); outline-offset: 2px }
+.streep { height: 3px; background: var(--mint) }
+.menu { position: absolute; z-index: 30; left: 0; right: 0 }
+.menu .wrap { display: flex; justify-content: flex-end }
+.menu-inhoud { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; width: min(340px, 100%); box-shadow: 0 12px 32px rgba(0,0,0,.18); display: flex; flex-direction: column; gap: 8px; margin-top: 6px }
+.menu-inhoud p { margin: 0 }
+
+main .wrap { padding-block: 16px 40px; display: flex; flex-direction: column; gap: 16px }
+.laden { color: var(--muted); display: flex; align-items: center; gap: 10px; padding-block: 24px }
+.draai { width: 18px; height: 18px; border-radius: 50%; border: 3px solid var(--line); border-top-color: var(--accent); animation: draai .8s linear infinite }
+@keyframes draai { to { transform: rotate(360deg) } }
+
+/* knoppen en velden */
+.knop { font: inherit; font-weight: 700; font-size: 16px; min-height: 44px; padding: 8px 16px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer }
+.knop:focus-visible, .link-knop:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px }
+.knop.primair { background: var(--petrol); border-color: var(--petrol); color: #fff }
+.knop.groot { width: 100%; min-height: 54px; font-size: 19px }
+.link-knop { font: inherit; font-weight: 700; color: var(--accent); background: none; border: 0; padding: 6px 0; cursor: pointer; text-decoration: underline; text-underline-offset: 3px }
+.werkbalk { display: flex; gap: 8px; flex-wrap: wrap }
+.werkbalk .knop { flex: 1 1 auto; padding-inline: 12px }
+.melding { background: var(--geel); border-left: 5px solid var(--oranje); border-radius: 6px; padding: 12px 16px }
+.melding.fout { background: var(--af); border-left-color: var(--rood) }
+.leeg { background: var(--surface-alt); border-left: 5px solid var(--line); border-radius: 6px; padding: 16px 20px; color: var(--muted) }
+.leeg h3 { color: var(--ink); margin-bottom: 4px }
+.bron { color: var(--muted); font-size: 13px; border-top: 1px solid var(--line); padding-top: 12px; margin: 8px 0 0 }
+
+/* aanmelden */
+.welkom { display: flex; flex-direction: column; gap: 14px; padding-top: 8px }
+.stappen { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 6px }
+.code { display: flex; flex-direction: column; gap: 6px }
+.code label { font-weight: 700 }
+.rij { display: flex; gap: 8px }
+.rij input, .zoek input { flex: 1; font: inherit; font-size: 18px; min-height: 48px; padding: 8px 14px; border-radius: 10px; border: 2px solid var(--line); background: var(--surface); color: var(--ink); width: 100% }
+
+/* seizoen en keuzes */
+.seizoenen { display: flex; gap: 6px; flex-wrap: wrap }
+.seizoenen button { font: inherit; font-weight: 700; min-height: 40px; padding: 4px 16px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--muted); cursor: pointer }
+.seizoenen button[aria-pressed="true"] { background: var(--nachtgroen); border-color: var(--nachtgroen); color: var(--mint) }
+.kiezer { display: flex; flex-direction: column; gap: 12px; background: var(--surface-alt); border: 1px solid var(--line); border-radius: 14px; padding: 14px }
+.veld { display: flex; flex-direction: column; gap: 4px }
+.veld > span { font-size: 13px; font-weight: 700; color: var(--muted) }
+.veld select { font: inherit; font-weight: 700; font-size: 17px; min-height: 48px; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); width: 100% }
+.regelaars { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px }
+.regelaars.uit { display: none }
+.stapper { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; align-items: center; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); overflow: hidden }
+.stapper button, .mini button { font: inherit; font-size: 22px; font-weight: 700; height: 44px; border: 0; background: none; color: var(--accent); cursor: pointer }
+.stapper output { text-align: center; font-weight: 700; font-size: 18px; font-variant-numeric: tabular-nums; white-space: nowrap }
+.stapper output small { margin-left: 2px }
+.schakel { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--surface) }
+.schakel button { font: inherit; font-weight: 700; font-size: 15px; min-height: 44px; border: 0; background: none; color: var(--muted); cursor: pointer; white-space: nowrap }
+.schakel button[aria-pressed="true"] { background: var(--petrol); color: #fff }
+.mini { display: flex; gap: 4px; margin-top: 4px }
+.mini button { flex: 1; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); height: 36px; font-size: 18px }
+@media (max-width: 600px) { .regelaars { grid-template-columns: 1fr 1fr } .regelaars .top { grid-column: 1 / -1 } }
+
+.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: var(--bg); z-index: 5; overflow-x: auto }
+.tabs button { font: inherit; font-weight: 700; font-size: 17px; min-height: 48px; padding: 8px 14px 6px; border: 0; border-bottom: 3px solid transparent; background: none; color: var(--muted); cursor: pointer; white-space: nowrap }
+.tabs button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent) }
+.tabs small { font-weight: 700 }
+
+/* samenvatting */
+.samenvatting { display: flex; flex-direction: column; gap: 10px }
+.cijfers { display: flex; gap: 8px; flex-wrap: wrap }
+.cijfers div { background: var(--nachtgroen); color: #fff; border-radius: 12px; padding: 10px 16px; display: flex; align-items: baseline; gap: 8px }
+.cijfers b { font-size: 30px; line-height: 1; color: var(--mint); font-variant-numeric: tabular-nums }
+.cijfers span { font-size: 14px; font-weight: 700 }
+.klassenrij { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--surface) }
+.klassenrij .kl { display: flex; flex-direction: column; align-items: center; padding: 8px 4px; gap: 1px; font-variant-numeric: tabular-nums }
+.klassenrij .kl + .kl { border-left: 1px solid var(--line) }
+.klassenrij b { font-size: 20px; color: var(--accent) }
+.klassenrij span { font-size: 14px; font-weight: 700; white-space: nowrap }
+.klassenrij span + span { font-size: 12px; color: var(--muted); font-weight: 400 }
+
+/* kandidaten als kaarten */
+.groep { display: flex; flex-direction: column; gap: 10px }
+.groep h2 { display: flex; align-items: baseline; gap: 8px; padding-top: 6px; font-size: 24px }
+.groepuitleg { margin: -6px 0 0 }
+.groep h2 small { font-size: 16px; font-weight: 700 }
+.groep.op h2 { color: var(--ja-rand) }
+.groep.af h2 { color: var(--rood) }
+.kaarten { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px }
+@media (min-width: 760px) { .kaarten { grid-template-columns: repeat(2, minmax(0, 1fr)) } }
+.kaart { position: relative; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px 12px 54px; display: flex; flex-direction: column; gap: 8px }
+.kaart.ja { background: var(--ja); border-color: var(--ja-rand) }
+.kaart.nee { background: var(--nee); border-color: var(--nee-rand) }
+.kaart.gekozen { box-shadow: 0 0 0 3px var(--accent) }
+.vink { position: absolute; left: 0; top: 0; bottom: 0; width: 52px; border: 0; background: none; cursor: pointer; display: flex; align-items: flex-start; justify-content: center; padding-top: 20px }
+.vink span { width: 26px; height: 26px; border-radius: 7px; border: 2px solid var(--muted); background: var(--surface); display: grid; place-items: center }
+.vink[aria-checked="true"] span { background: var(--accent); border-color: var(--accent) }
+.vink[aria-checked="true"] span::after { content: ""; width: 7px; height: 13px; border: solid var(--bg); border-width: 0 3px 3px 0; transform: translateY(-2px) rotate(45deg) }
+.kaart-kern, .knoprij { font: inherit; color: inherit; text-align: left; border: 0; background: none; padding: 0; cursor: pointer; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: center; width: 100% }
+.bord { min-width: 48px; height: 32px; padding: 0 6px; border-radius: 6px 6px 10px 10px; background: var(--plate); color: #111; border: 2px solid #111; font-weight: 700; font-size: 18px; display: inline-flex; align-items: center; justify-content: center; font-variant-numeric: tabular-nums; box-shadow: inset 0 -3px 0 rgba(0,0,0,.12) }
+.wie { display: flex; flex-direction: column; line-height: 1.2 }
+.wie b { font-size: 18px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.wie small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.kaart-kern .wie b { text-decoration: underline dotted var(--muted); text-underline-offset: 3px }
+.wissel { font-weight: 700; font-size: 20px; white-space: nowrap; display: inline-flex; align-items: center; gap: 2px; background: var(--surface-alt); border: 1px solid var(--line); border-radius: 999px; padding: 2px 10px }
+.wissel i { font-style: normal; color: var(--accent); padding: 0 2px }
+.groep.af .wissel i { color: var(--rood) }
+.kaart-feiten { display: flex; flex-direction: column; gap: 6px }
+.kaart-feiten dl { margin: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px }
+.kaart-feiten dl div { background: var(--surface-alt); border-radius: 8px; padding: 4px 8px; display: flex; flex-direction: column }
+.kaart.ja dl div, .kaart.nee dl div { background: rgba(255,255,255,.55) }
+:root[data-theme="dark"] .kaart.ja dl div, :root[data-theme="dark"] .kaart.nee dl div { background: rgba(0,0,0,.25) }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .kaart.ja dl div, :root:not([data-theme="light"]) .kaart.nee dl div { background: rgba(0,0,0,.25) } }
+.kaart-feiten dt { font-size: 12px; color: var(--muted); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.kaart-feiten dd { margin: 0; font-weight: 700; font-size: 17px; font-variant-numeric: tabular-nums; white-space: nowrap }
+@media (max-width: 420px) { .kaart-feiten dl { grid-template-columns: repeat(2, minmax(0, 1fr)) } }
+.reden { margin: 0; font-size: 15px }
+.vaak { color: var(--rood); font-weight: 700 }
+.badge { align-self: flex-start; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; padding: 3px 10px; border-radius: 999px; color: #fff }
+.badge.ja { background: var(--ja-rand); color: #04260f }
+.badge.nee { background: var(--nee-rand); color: #2b1300 }
+.uitleg { border-top: 1px solid var(--line); padding-top: 10px }
+
+/* lijsten (wissels, zoeken, keuze) */
+.lijst { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; overflow: hidden }
+.lijst > * + * { border-top: 1px solid var(--line) }
+.wisselrij { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 10px 12px; min-height: 56px }
+.wisselrij.ja { background: var(--ja) }
+.wisselrij.geel { background: var(--geel) }
+.wisselrij .wie small { white-space: normal }
+.knoprij { padding: 10px 12px; min-height: 56px }
+.pijl { font-size: 26px; color: var(--muted) }
+.zoek input { font-size: 19px }
+.vinkrij { display: flex; gap: 12px; align-items: center; padding: 10px 14px; min-height: 52px; cursor: pointer }
+.vinkrij input { width: 24px; height: 24px; accent-color: var(--petrol); flex: none }
+
+/* beslisbalk onderaan */
+.actiebalk { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; background: var(--nachtgroen); color: #fff; padding-bottom: env(safe-area-inset-bottom); box-shadow: 0 -8px 24px rgba(0,0,0,.2) }
+.actiebalk .wrap { display: flex; gap: 8px; align-items: center; padding-block: 10px; flex-wrap: wrap }
+.actiebalk .teller { margin-right: auto; font-size: 15px }
+.actiebalk .teller b { color: var(--mint); font-size: 20px }
+.actiebalk .knop { border-color: rgba(255,255,255,.25); background: rgba(255,255,255,.08); color: #fff }
+.actiebalk .knop.ja { background: #16A34A; border-color: #16A34A }
+.actiebalk .knop.nee { background: #D9670F; border-color: #D9670F }
+.actiebalk.bezig { opacity: .6; pointer-events: none }
+@media (max-width: 480px) { .actiebalk .teller { width: 100%; margin: 0 } .actiebalk .knop { flex: 1; padding-inline: 8px } }
+
+/* paneel: verloop en wedstrijden kiezen (onderaan op de gsm, in het midden op een groot scherm) */
+.paneel-achter { position: fixed; inset: 0; background: rgba(5, 20, 17, .55); z-index: 40 }
+.paneel { position: fixed; z-index: 41; left: 0; right: 0; bottom: 0; max-height: 90vh; background: var(--bg); border-radius: 18px 18px 0 0; display: flex; flex-direction: column; padding-bottom: env(safe-area-inset-bottom); box-shadow: 0 -12px 40px rgba(0,0,0,.3) }
+@media (min-width: 820px) { .paneel { left: 50%; right: auto; bottom: auto; top: 50%; transform: translate(-50%, -50%); width: 780px; border-radius: 18px; max-height: 86vh } }
+@media (prefers-reduced-motion: no-preference) { .paneel:not([hidden]) { animation: op .18s ease-out } @keyframes op { from { opacity: .3 } to { opacity: 1 } } }
+.paneel-kop { display: flex; gap: 12px; align-items: flex-start; padding: 16px 16px 10px; border-bottom: 1px solid var(--line) }
+.paneel-kop > div { flex: 1 }
+.sluit { width: 44px; height: 44px; flex: none; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font-size: 26px; line-height: 1; cursor: pointer }
+.paneel-inhoud { overflow: auto; padding: 12px 16px 20px; display: flex; flex-direction: column; gap: 12px; -webkit-overflow-scrolling: touch }
+.tabel-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--surface) }
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 15px }
+th { text-align: left; font-size: 12px; letter-spacing: .05em; text-transform: uppercase; color: var(--accent); padding: 8px; border-bottom: 2px solid var(--line); white-space: nowrap }
+td { padding: 7px 8px; border-bottom: 1px solid var(--line); vertical-align: top }
+td small { display: inline }
+tr:last-child td { border-bottom: 0 }
+td.r, th.r { text-align: right; white-space: nowrap }
+tr.op td { background: var(--op) }
+tr.af td { background: var(--af) }
+
+.toast { position: fixed; left: 50%; bottom: calc(16px + env(safe-area-inset-bottom)); transform: translate(-50%, 20px); z-index: 60; background: var(--nachtgroen); color: #fff; padding: 12px 18px; border-radius: 12px; max-width: min(92vw, 520px); font-weight: 700; opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; box-shadow: 0 8px 24px rgba(0,0,0,.25) }
+.toast.toon { opacity: 1; transform: translate(-50%, 0) }
+.toast.fout { background: #7F1D1D }
+body.met-balk .toast { bottom: calc(110px + env(safe-area-inset-bottom)) }
+
+.smal-info { display: none }
+@media (max-width: 600px) { .breed { display: none } .smal-info { display: inline } .paneel table { font-size: 14px } .paneel td, .paneel th { padding-inline: 6px } }

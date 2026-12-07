@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; manifest-src 'self'; connect-src 'self' https://api.dropboxapi.com https://content.dropboxapi.com https://uitslagen.atbcross.com https://atbcross.github.io; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0B2B26">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Opgaan/afzakken">
+<title>ATB Opgaan en afzakken</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="kop">
+  <div class="wrap">
+    <img class="logo" id="logo" src="../logo.png" alt="ATB Cross">
+    <div class="titel"><b>Opgaan en afzakken</b><span>ATB Cross · bestuur</span></div>
+    <button type="button" class="menu-knop" id="menuKnop" aria-haspopup="true" aria-expanded="false" aria-label="Menu" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>
+    </button>
+  </div>
+  <div class="streep"></div>
+</header>
+<div class="menu" id="menu" hidden></div>
+<main id="app"><div class="wrap"><p class="laden">Laden…</p></div></main>
+<div class="actiebalk" id="actiebalk" hidden></div>
+<div class="paneel-achter" id="paneelAchter" hidden></div>
+<section class="paneel" id="paneel" role="dialog" aria-modal="true" aria-labelledby="paneelTitel" hidden></section>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="config.js"></script>
+<script src="opaf.js"></script>
+<script src="dropbox.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
