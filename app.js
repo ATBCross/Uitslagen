@@ -389,3 +389,52 @@ function tekenVoetnoot() {
 
 
 if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+
+
+// ---- Installatiemelding (website 3.71): "Zet ATB Cross op je startscherm"
+// Android/Chrome/Edge: eigen knop die het installatievenster van de browser opent (beforeinstallprompt).
+// iPhone/iPad (Safari): geen installatievenster mogelijk, dus korte uitleg (Deel-knop > Zet op beginscherm).
+// Niet tonen als de site al als app geopend is, en 30 dagen niet meer na "Later" (alleen een datum op dit toestel, geen persoonsgegevens).
+(() => {
+  const SLEUTEL = 'atb-installeer-later', WACHT = 30 * 24 * 3600 * 1000;
+  const alsApp = () => (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+  const uitgesteld = () => { try { return Date.now() - Number(localStorage.getItem(SLEUTEL) || 0) < WACHT; } catch (e) { return false; } };
+  if (alsApp() || uitgesteld()) return;
+  let balk = null, uitnodiging = null;
+  const weg = later => {
+    if (later) { try { localStorage.setItem(SLEUTEL, String(Date.now())); } catch (e) {} }
+    if (balk) { balk.remove(); balk = null; }
+  };
+  const el = (tag, klas, tekst) => { const e = document.createElement(tag); if (klas) e.className = klas; if (tekst) e.textContent = tekst; return e; };
+  const toon = ios => {
+    if (balk || alsApp()) return;
+    balk = el('div', 'installeer'); balk.setAttribute('role', 'dialog'); balk.setAttribute('aria-label', 'App installeren');
+    const ico = el('img', 'installeer-ico'); ico.src = 'icon-192.png'; ico.alt = '';
+    const tekst = el('div', 'installeer-tekst');
+    tekst.appendChild(el('b', '', 'ATB Cross als app'));
+    tekst.appendChild(el('span', '', ios ? 'Tik onderaan op Deel (het vierkantje met de pijl) en kies "Zet op beginscherm".'
+                                          : 'Uitslagen en klassementen met één tik, ook live op de wedstrijddag.'));
+    balk.appendChild(ico); balk.appendChild(tekst);
+    const knoppen = el('div', 'installeer-knoppen');
+    if (!ios) {
+      const ja = el('button', 'installeer-ja', 'Installeren'); ja.type = 'button';
+      ja.addEventListener('click', async () => {
+        if (!uitnodiging) return weg(false);
+        uitnodiging.prompt();
+        try { const k = await uitnodiging.userChoice; weg(!k || k.outcome !== 'accepted'); } catch (e) { weg(false); }
+        uitnodiging = null;
+      });
+      knoppen.appendChild(ja);
+    }
+    const later = el('button', 'installeer-later', ios ? 'OK' : 'Later'); later.type = 'button';
+    later.addEventListener('click', () => weg(true));
+    knoppen.appendChild(later);
+    balk.appendChild(knoppen);
+    document.body.appendChild(balk);
+  };
+  window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); uitnodiging = e; toon(false); });
+  window.addEventListener('appinstalled', () => weg(false));
+  const ua = navigator.userAgent || '';
+  const iOS = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  if (iOS && /Safari/.test(ua) && !/CriOS|FxiOS|EdgiOS/.test(ua)) setTimeout(() => toon(true), 2500);
+})();

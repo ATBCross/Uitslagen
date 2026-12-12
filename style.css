@@ -1,4 +1,4 @@
-/* ATB Cross Uitslagen - opmaak in de huisstijl (website 3.70, november 2026; digitale variant van huisstijlgids v1.0)
+/* ATB Cross Uitslagen - opmaak in de huisstijl (website 3.71, december 2026; digitale variant van huisstijlgids v1.0)
    Nachtgroen als hoofdkleur, petrol en mint als accent, veel wit; signaaloranje alleen voor 'voorlopig' en meldingen.
    Lettertype: Carlito (vrije licentie OFL 1.1, zelfde vorm en maten als Calibri), op de eigen site: geen verbinding met Google.
    Apart bestand: strikte Content-Security-Policy, geen inline stijl of script. */
@@ -203,3 +203,18 @@ table.rondes td.tijd { font-weight: 700 }
 .stapel { display: flex; flex-direction: column; gap: 12px }
 .laden { color: var(--muted); font-size: 14px }
 @media (max-width: 560px) { .logo img { height: 36px } .brand b { font-size: 20px } }
+
+
+/* Installatiemelding (website 3.71) */
+.installeer { position: fixed; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 50; max-width: 560px; margin: 0 auto;
+  display: flex; align-items: center; gap: 12px; padding: 12px 14px; background: var(--nachtgroen); color: #fff; border-radius: 12px;
+  box-shadow: 0 8px 28px rgba(0,0,0,.28); border-top: 3px solid var(--mint) }
+.installeer-ico { width: 44px; height: 44px; border-radius: 10px; flex: none }
+.installeer-tekst { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.3 }
+.installeer-tekst b { font-size: 17px }
+.installeer-tekst span { font-size: 14px; opacity: .9 }
+.installeer-knoppen { display: flex; flex-direction: column; gap: 6px; flex: none }
+.installeer button { font: inherit; font-weight: 700; font-size: 15px; border-radius: 8px; padding: 8px 14px; cursor: pointer }
+.installeer-ja { background: var(--mint); color: var(--nachtgroen); border: 0 }
+.installeer-later { background: transparent; color: #fff; border: 1px solid rgba(255,255,255,.45) }
+@media print { .installeer { display: none } }
