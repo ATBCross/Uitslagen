@@ -108,13 +108,13 @@ async function laadAlles(alleenHuidig) {
 }
 
 // ---------- toestand
-let st = { tab: 'renners', seizoen: null, zoek: '', renner: null, wedstrijd: null, klasse: null, stand: 'kampioenschap', standKlasse: null };
+let st = { tab: 'home', seizoen: null, zoek: '', renner: null, wedstrijd: null, klasse: null, stand: 'kampioenschap', standKlasse: null };
 
 // ---------- kop: seizoenen en tabs
 function tekenKop() {
   document.getElementById('seizoenen').innerHTML = seizoenen.map(s =>
     `<button type="button" aria-pressed="${s === st.seizoen}" data-s="${s}">${s}${s === HUIDIG ? ' · nu' : ''}</button>`).join('');
-  const tabs = [['renners', 'Renners'], ['wedstrijden', 'Uitslagen'], ['klassementen', 'Klassement'], ['kalender', 'Kalender']];
+  const tabs = [['home', 'Home'], ['renners', 'Renners'], ['wedstrijden', 'Uitslagen'], ['klassementen', 'Klassement'], ['kalender', 'Kalender']];
   document.getElementById('tabs').innerHTML = tabs.map(([k, t]) =>
     `<button type="button" role="tab" aria-selected="${k === st.tab}" data-tab="${k}">${t}</button>`).join('');
   const live = DATA.races.find(r => r.s === HUIDIG && isLive(r));
@@ -396,16 +396,49 @@ function tekenKalender() {
     if (!heeftDetails && !x.u) return `<div class="kal${x === volgende ? ' kal-volgende' : ''}"><div class="kal-kop">${kop}</div></div>`;
     return `<details class="kal${x === volgende ? ' kal-volgende' : ''}"${gedaan ? '' : ' open'}><summary class="kal-kop">${kop}</summary><div class="kal-det">${details}</div></details>`;
   };
-  app.innerHTML = `${s === HUIDIG ? tekenMededelingen() : ''}
+  app.innerHTML = `
     <div><h1>Kalender ${s}</h1><p class="sub">${lijst.length ? 'Tik op een wedstrijd voor starturen, parking en route.' : ''}</p></div>
     ${lijst.length ? `<div class="stapel">${lijst.map(kaart).join('')}</div>`
       : `<div class="leeg"><h3>De kalender van ${s} volgt</h3>${publiekGeladen ? 'Het bestuur zet de wedstrijden hier zodra de kalender vastligt.' : 'De kalender kon niet geladen worden. Controleer je internetverbinding.'}</div>`}`;
 }
 
+// ---------- home (website 3.73.2): volgende wedstrijd, laatste uitslag en mededelingen
+function tekenHome() {
+  const vandaag = lokaleDatum(0);
+  const kal = kalenderVan(HUIDIG);
+  const volgende = kal.find(x => x.d && x.d >= vandaag && !x.u);
+  const laatste = DATA.races.map((r, i) => ({ ...r, i })).filter(r => r.u && r.d).sort((a, b) => b.d.localeCompare(a.d))[0];
+  const datumTekst = d => { const [jj, mm, dd] = d.split('-').map(Number); return `${DAGEN[new Date(jj, mm - 1, dd).getDay()]} ${dd} ${MAAND[mm - 1]} ${jj}`; };
+  let volg = '';
+  if (volgende) {
+    const i = volgende.info || {};
+    const uren = (i.starturen || []).filter(s => s && (s.reeks || s.uur));
+    const dagen = Math.round((new Date(volgende.d) - new Date(vandaag)) / 864e5);
+    const wanneer = dagen === 0 ? 'vandaag' : dagen === 1 ? 'morgen' : `binnen ${dagen} dagen`;
+    const route = routeUrl(i);
+    volg = `<section class="stapel"><h2>Volgende wedstrijd</h2>
+      <div class="kal kal-volgende"><div class="kal-kop">
+        <div class="kal-titel"><span class="eyebrow">Wedstrijd ${volgende.nr} · ${wanneer}</span><b>${esc(volgende.n || 'plaats volgt')}</b>
+        <span class="meta">${datumTekst(volgende.d)}${i.club ? ' · org. ' + esc(i.club) : ''}</span></div></div>
+        ${uren.length ? `<div class="kal-det"><table class="uren"><tbody>${uren.map(s => `<tr><td>${esc(s.reeks)}</td><td class="r">${esc(s.uur)}</td></tr>`).join('')}</tbody></table></div>` : ''}
+        <div class="kal-det"><div class="knoprij">${route ? link(route, 'Route') : ''}<button type="button" class="knop" data-gatab="kalender">Kalender en info</button></div></div>
+      </div></section>`;
+  }
+  const uitslag = laatste ? `<section class="stapel"><h2>Laatste uitslag</h2>
+      <div class="kal"><div class="kal-kop"><div class="kal-titel"><span class="eyebrow">Wedstrijd ${laatste.r} · ${laatste.s}</span><b>${esc(laatste.n)}</b>
+        <span class="meta">${datumTekst(laatste.d)}${laatste.voorlopig ? ' · voorlopig' : ''}</span></div></div>
+        <div class="kal-det"><div class="knoprij"><button type="button" class="knop" data-w="${laatste.i}">Bekijk de uitslag</button><button type="button" class="knop" data-gatab="klassementen">Klassement</button></div></div>
+      </div></section>` : '';
+  const med = tekenMededelingen();
+  app.innerHTML = `${typeof tekenPushKaart === 'function' ? tekenPushKaart() : ''}${volg}${med || (publiekGeladen ? '' : '')}${uitslag}
+    ${!volg && !med && !uitslag ? `<div class="leeg"><h3>Welkom bij ATB Cross</h3>Hier verschijnen de volgende wedstrijd, de mededelingen en de laatste uitslag.</div>` : ''}
+    <div class="knoprij"><button type="button" class="knop" data-gatab="renners">Zoek een renner</button></div>`;
+}
 // ---------- tekenen en navigatie
 function teken() {
   tekenKop();
-  if (st.tab === 'renners') tekenRenners();
+  if (st.tab === 'home') tekenHome();
+  else if (st.tab === 'renners') tekenRenners();
   else if (st.tab === 'wedstrijden') tekenWedstrijden();
   else if (st.tab === 'kalender') tekenKalender();
   else tekenKlassementen();
@@ -415,6 +448,8 @@ app.addEventListener('click', e => {
   if (r) { st.tab = 'renners'; st.renner = r.dataset.r; zetHash('r-' + r.dataset.r); teken(); window.scrollTo(0, 0); return; }
   const w = e.target.closest('[data-w]');
   if (w) { st.tab = 'wedstrijden'; st.wedstrijd = +w.dataset.w; st.seizoen = DATA.races[st.wedstrijd].s; st.klasse = null; zetHash('wedstrijden'); teken(); return; }
+  const g = e.target.closest('[data-gatab]');
+  if (g) { st.tab = g.dataset.gatab; st.renner = null; st.wedstrijd = null; zetHash(st.tab); teken(); window.scrollTo(0, 0); return; }
   const k = e.target.closest('[data-k]');
   if (k) { st.klasse = k.dataset.k; teken(); return; }
   const s = e.target.closest('[data-stand]');
@@ -441,7 +476,7 @@ async function ververs() {
 function leesHash() {
   const h = (location.hash || '').slice(1);
   if (h.startsWith('r-') && perSlug.has(h.slice(2))) { st.tab = 'renners'; st.renner = h.slice(2); }
-  else if (['renners', 'wedstrijden', 'klassementen', 'kalender'].includes(h)) { st.tab = h; st.renner = null; }
+  else if (['home', 'renners', 'wedstrijden', 'klassementen', 'kalender'].includes(h)) { st.tab = h; st.renner = null; }
 }
 // opnieuw tekenen zonder het zoekveld te storen (cursor blijft staan)
 function tekenBehoudFocus() {

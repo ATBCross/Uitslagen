@@ -250,4 +250,4 @@ div.kal > .kal-kop { cursor: default }
 .med-kop .meta { font-size: 13px; color: var(--muted) }
 .med p { margin: 0; line-height: 1.5 }
 @media (max-width: 560px) { .kal-det { padding-left: 14px } }
-@media (max-width: 440px) { nav.tabs .wrap { gap: 0; justify-content: space-between } nav.tabs button { padding: 13px 8px 10px; font-size: 16px } }
+@media (max-width: 440px) { nav.tabs .wrap { gap: 0; justify-content: space-between } nav.tabs button { padding: 13px 5px 10px; font-size: 15px } }
