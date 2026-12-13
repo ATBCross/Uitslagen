@@ -1,7 +1,7 @@
 // ATB Cross Uitslagen - service worker
 // Website-bestanden: eerst het netwerk, bij geen verbinding de bewaarde versie.
 // Uitslagen (data/*.json) worden altijd vers opgehaald; zonder verbinding de laatst bewaarde.
-const CACHE = 'atb-uitslagen-v9';   // v9: website 3.72 (kalender en mededelingen)
+const CACHE = 'atb-uitslagen-v10';  // v10: website 3.73 (kalenderbestand)
 const BASIS = ['./', './index.html', './app.js', './style.css', './privacy.css', './logo.png', './manifest.webmanifest', './icon-192.png', './icon-512.png', './privacy.html',
                './fonts/carlito-400.woff', './fonts/carlito-700.woff'];
 

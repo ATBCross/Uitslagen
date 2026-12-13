@@ -76,7 +76,7 @@ function verwerk(index, seizoensData, klassementen) {
 // Formaat 1 (oudere seizoenen): alle wedstrijden met hun rijen in uitslagen_<s>.json.
 // Bij vernieuwen worden alleen de wedstrijden opnieuw opgehaald die veranderd zijn (stempel = klassen + aantal).
 let INDEX = null;
-const SD = {}, KL = {};
+const SD = {}, KL = {}, KAL = {};
 async function laadSeizoen(s) {
   const ov = await haal(`data/uitslagen_${s}.json`);
   if (!(ov.formaat >= 2)) return ov;
@@ -95,6 +95,7 @@ async function laadSeizoenen(lijst) {
   await Promise.all(lijst.map(async s => {
     try { SD[s] = await laadSeizoen(s); } catch (e) { if (!(s in SD)) SD[s] = null; }
     try { KL[s] = await haal(`data/klassementen_${s}.json`); } catch (e) {}
+    try { KAL[s] = await haal(`data/kalender_${s}.json`); } catch (e) {}
   }));
 }
 function herbereken() { verwerk(INDEX, INDEX.seizoenen.filter(s => SD[s]).map(s => SD[s]), KL); }
@@ -344,7 +345,8 @@ const routeUrl = i => veiligeUrl(i.routeUrl) || (i.adres ? 'https://www.google.c
 
 function kalenderVan(s) {
   const perNr = new Map();
-  DATA.races.forEach((r, i) => { if (r.s === s) perNr.set(r.r, { nr: r.r, d: r.d, n: r.n, w: i, u: r.u, voorlopig: r.voorlopig, info: {} }); });
+  for (const k of ((KAL[s] || {}).wedstrijden || [])) if (k && k.r) perNr.set(+k.r, { nr: +k.r, d: k.d || '', n: k.n || '', w: null, u: false, voorlopig: false, info: {} });
+  DATA.races.forEach((r, i) => { if (r.s === s) { const k = perNr.get(r.r) || {}; perNr.set(r.r, { nr: r.r, d: r.d || k.d, n: r.n || k.n, w: i, u: r.u, voorlopig: r.voorlopig, info: {} }); } });
   for (const [id, info] of Object.entries(PUBLIEK.wedstrijdinfo || {})) {
     const [js, jn] = id.split('-').map(Number);
     if (js !== s || !jn) continue;
