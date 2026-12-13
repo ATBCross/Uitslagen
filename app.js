@@ -349,7 +349,7 @@ function kalenderVan(s) {
   DATA.races.forEach((r, i) => { if (r.s === s) { const k = perNr.get(r.r) || {}; perNr.set(r.r, { nr: r.r, d: r.d || k.d, n: r.n || k.n, w: i, u: r.u, voorlopig: r.voorlopig, info: {} }); } });
   for (const [id, info] of Object.entries(PUBLIEK.wedstrijdinfo || {})) {
     const [js, jn] = id.split('-').map(Number);
-    if (js !== s || !jn) continue;
+    if (js !== s || !jn || js < HUIDIG) continue;
     const o = perNr.get(jn) || { nr: jn, d: '', n: '', w: null, u: false, voorlopig: false };
     perNr.set(jn, { ...o, d: o.d || info.datum || '', n: o.n || info.plaats || '', info: info || {} });
   }
@@ -369,7 +369,9 @@ function tekenMededelingen() {
 }
 
 function tekenKalender() {
-  const lijst = kalenderVan(st.seizoen);
+  // alleen de kalender van het huidige (of een later) seizoen; vorige seizoenen = alleen uitslagen en klassementen (3.73.1)
+  const s = st.seizoen < HUIDIG ? HUIDIG : st.seizoen;
+  const lijst = kalenderVan(s);
   const vandaag = lokaleDatum(0);
   const volgende = lijst.find(x => x.d && x.d >= vandaag && !x.u);
   const kaart = x => {
@@ -394,10 +396,10 @@ function tekenKalender() {
     if (!heeftDetails && !x.u) return `<div class="kal${x === volgende ? ' kal-volgende' : ''}"><div class="kal-kop">${kop}</div></div>`;
     return `<details class="kal${x === volgende ? ' kal-volgende' : ''}"${gedaan ? '' : ' open'}><summary class="kal-kop">${kop}</summary><div class="kal-det">${details}</div></details>`;
   };
-  app.innerHTML = `${st.seizoen === HUIDIG ? tekenMededelingen() : ''}
-    <div><h1>Kalender ${st.seizoen}</h1><p class="sub">${lijst.length ? 'Tik op een wedstrijd voor starturen, parking en route.' : ''}</p></div>
+  app.innerHTML = `${s === HUIDIG ? tekenMededelingen() : ''}
+    <div><h1>Kalender ${s}</h1><p class="sub">${lijst.length ? 'Tik op een wedstrijd voor starturen, parking en route.' : ''}</p></div>
     ${lijst.length ? `<div class="stapel">${lijst.map(kaart).join('')}</div>`
-      : `<div class="leeg"><h3>De kalender van ${st.seizoen} volgt</h3>${publiekGeladen ? 'Het bestuur zet de wedstrijden hier zodra de kalender vastligt.' : 'De kalender kon niet geladen worden. Controleer je internetverbinding.'}</div>`}`;
+      : `<div class="leeg"><h3>De kalender van ${s} volgt</h3>${publiekGeladen ? 'Het bestuur zet de wedstrijden hier zodra de kalender vastligt.' : 'De kalender kon niet geladen worden. Controleer je internetverbinding.'}</div>`}`;
 }
 
 // ---------- tekenen en navigatie
