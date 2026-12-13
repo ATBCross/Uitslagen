@@ -113,7 +113,7 @@ let st = { tab: 'renners', seizoen: null, zoek: '', renner: null, wedstrijd: nul
 function tekenKop() {
   document.getElementById('seizoenen').innerHTML = seizoenen.map(s =>
     `<button type="button" aria-pressed="${s === st.seizoen}" data-s="${s}">${s}${s === HUIDIG ? ' · nu' : ''}</button>`).join('');
-  const tabs = [['renners', 'Renners'], ['wedstrijden', 'Wedstrijden'], ['klassementen', 'Klassementen']];
+  const tabs = [['renners', 'Renners'], ['wedstrijden', 'Uitslagen'], ['klassementen', 'Klassement'], ['kalender', 'Kalender']];
   document.getElementById('tabs').innerHTML = tabs.map(([k, t]) =>
     `<button type="button" role="tab" aria-selected="${k === st.tab}" data-tab="${k}">${t}</button>`).join('');
   const live = DATA.races.find(r => r.s === HUIDIG && isLive(r));
@@ -307,11 +307,103 @@ function tekenKlassementen() {
       ${nietOff.length ? `<tr class="scheiding"><td colspan="${n + 4}">${k.nietGerangschikt ? esc(k.nietGerangschikt) : `Nog niet genoeg wedstrijden gestart (minder dan ${k.tellend})`}</td></tr>${nietOff.map(rij).join('')}` : ''}</tbody></table></div>`;
 }
 
+// ---------- kalender, wedstrijdinfo en mededelingen (website 3.72)
+// Komt uit Firebase (project atb-cross, document publiek/app), ingevuld door het bestuur op de beheerpagina
+// https://atb-cross.web.app. Dezelfde gegevens als in de ATB Cross-app. Alleen lezen, zonder aanmelden.
+const PUBLIEK_URL = 'https://firestore.googleapis.com/v1/projects/atb-cross/databases/(default)/documents/publiek/app';
+let PUBLIEK = { mededelingen: [], wedstrijdinfo: {} }, publiekGeladen = false;
+try { const b = JSON.parse(localStorage.getItem('atb-publiek') || 'null'); if (b) { PUBLIEK = b; publiekGeladen = true; } } catch (e) {}
+// Firestore geeft getypeerde waarden ({stringValue: …}); omzetten naar gewone JSON
+const fsWaarde = v => {
+  if (!v || typeof v !== 'object') return null;
+  if ('stringValue' in v) return v.stringValue;
+  if ('integerValue' in v) return Number(v.integerValue);
+  if ('doubleValue' in v) return v.doubleValue;
+  if ('booleanValue' in v) return v.booleanValue;
+  if ('timestampValue' in v) return Date.parse(v.timestampValue);
+  if ('arrayValue' in v) return (v.arrayValue.values || []).map(fsWaarde);
+  if ('mapValue' in v) return Object.fromEntries(Object.entries(v.mapValue.fields || {}).map(([k, x]) => [k, fsWaarde(x)]));
+  return null;
+};
+async function laadPubliek() {
+  try {
+    const r = await fetch(PUBLIEK_URL, { cache: 'no-store' });
+    if (!r.ok) throw new Error(r.status);
+    const x = fsWaarde({ mapValue: { fields: (await r.json()).fields || {} } });
+    PUBLIEK = { mededelingen: Array.isArray(x.mededelingen) ? x.mededelingen : [], wedstrijdinfo: x.wedstrijdinfo || {} };
+    publiekGeladen = true;
+    try { localStorage.setItem('atb-publiek', JSON.stringify(PUBLIEK)); } catch (e) {}
+  } catch (e) { /* geen verbinding: de bewaarde kopie blijft staan */ }
+}
+// alleen veilige links (https), altijd in een nieuw venster
+const veiligeUrl = u => /^https:\/\/[^\s"'<>]+$/.test(String(u || '').trim()) ? String(u).trim() : '';
+const link = (url, tekst, klas = 'knop') => { const u = veiligeUrl(url); return u ? `<a class="${klas}" href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(tekst)}</a>` : ''; };
+const tekstBlok = t => esc(t).replace(/\n/g, '<br>');
+const DAGEN = ['zo', 'ma', 'di', 'wo', 'do', 'vr', 'za'];
+const routeUrl = i => veiligeUrl(i.routeUrl) || (i.adres ? 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(i.adres) : '');
+
+function kalenderVan(s) {
+  const perNr = new Map();
+  DATA.races.forEach((r, i) => { if (r.s === s) perNr.set(r.r, { nr: r.r, d: r.d, n: r.n, w: i, u: r.u, voorlopig: r.voorlopig, info: {} }); });
+  for (const [id, info] of Object.entries(PUBLIEK.wedstrijdinfo || {})) {
+    const [js, jn] = id.split('-').map(Number);
+    if (js !== s || !jn) continue;
+    const o = perNr.get(jn) || { nr: jn, d: '', n: '', w: null, u: false, voorlopig: false };
+    perNr.set(jn, { ...o, d: o.d || info.datum || '', n: o.n || info.plaats || '', info: info || {} });
+  }
+  return [...perNr.values()].sort((a, b) => a.nr - b.nr);
+}
+
+function tekenMededelingen() {
+  const m = (PUBLIEK.mededelingen || []).slice().sort((a, b) => (b.datum || 0) - (a.datum || 0)).slice(0, 5);
+  if (!m.length) return '';
+  return `<section class="stapel"><h2>Mededelingen</h2>${m.map(x => {
+    const d = x.datum ? new Date(x.datum) : null;
+    const bij = (x.bijlagen || []).map(b => link(b.url, b.titel || 'Bijlage', 'knop klein')).join('');
+    return `<article class="med${x.categorie === 'Belangrijk' ? ' belangrijk' : ''}"><div class="med-kop"><b>${esc(x.titel)}</b>
+      <span class="meta">${d ? `${d.getDate()} ${MAAND[d.getMonth()]} ${d.getFullYear()}` : ''}${x.categorie ? ' · ' + esc(x.categorie) : ''}</span></div>
+      <p>${tekstBlok(x.tekst)}</p>${bij ? `<div class="knoprij">${bij}</div>` : ''}</article>`;
+  }).join('')}</section>`;
+}
+
+function tekenKalender() {
+  const lijst = kalenderVan(st.seizoen);
+  const vandaag = lokaleDatum(0);
+  const volgende = lijst.find(x => x.d && x.d >= vandaag && !x.u);
+  const kaart = x => {
+    const i = x.info || {};
+    const [jj, mm, dd] = (x.d || '').split('-').map(Number);
+    const dag = x.d ? DAGEN[new Date(jj, mm - 1, dd).getDay()] : '';
+    const gedaan = x.u || (x.d && x.d < vandaag);
+    const status = x.voorlopig ? '<span class="chip voorlopig">bezig</span>' : x.d === vandaag ? '<span class="chip voorlopig">vandaag</span>'
+      : x.u ? '<span class="chip kl">uitslag</span>' : x === volgende ? '<span class="chip volgende">volgende</span>' : '';
+    const uren = (i.starturen || []).filter(s => s && (s.reeks || s.uur));
+    const docs = [...(i.documenten || []).map(b => link(b.url, b.titel || 'Document', 'knop klein')), link(i.parcoursUrl, 'Parcours', 'knop klein'),
+      ...(i.albums || []).map(a => link(a.url, a.titel ? 'Foto\'s: ' + a.titel : 'Foto\'s', 'knop klein'))].filter(Boolean);
+    const route = routeUrl(i);
+    const details = `${uren.length ? `<table class="uren"><tbody>${uren.map(s => `<tr><td>${esc(s.reeks)}</td><td class="r">${esc(s.uur)}</td></tr>`).join('')}</tbody></table>` : ''}
+      ${i.adres ? `<p class="adres"><b>Parking en inschrijvingen</b><br>${esc(i.adres)}</p>` : ''}
+      ${i.info ? `<p>${tekstBlok(i.info)}</p>` : ''}
+      ${(route || docs.length || x.u) ? `<div class="knoprij">${route ? link(route, 'Route') : ''}${x.u ? `<button type="button" class="knop" data-w="${x.w}">Uitslag</button>` : ''}${docs.join('')}</div>` : ''}`;
+    const heeftDetails = uren.length || i.adres || i.info || route || docs.length;
+    const kop = `<div class="kal-datum"><span>${dag}</span><b>${dd || '?'}</b><span>${mm ? MAAND[mm - 1] : ''}</span></div>
+      <div class="kal-titel"><span class="eyebrow">Wedstrijd ${x.nr}</span><b>${esc(x.n || 'plaats volgt')}</b>${i.club ? `<span class="meta">org. ${esc(i.club)}</span>` : ''}</div>${status}`;
+    // komende wedstrijden open, gereden wedstrijden ingeklapt (tik om te openen)
+    if (!heeftDetails && !x.u) return `<div class="kal${x === volgende ? ' kal-volgende' : ''}"><div class="kal-kop">${kop}</div></div>`;
+    return `<details class="kal${x === volgende ? ' kal-volgende' : ''}"${gedaan ? '' : ' open'}><summary class="kal-kop">${kop}</summary><div class="kal-det">${details}</div></details>`;
+  };
+  app.innerHTML = `${st.seizoen === HUIDIG ? tekenMededelingen() : ''}
+    <div><h1>Kalender ${st.seizoen}</h1><p class="sub">${lijst.length ? 'Tik op een wedstrijd voor starturen, parking en route.' : ''}</p></div>
+    ${lijst.length ? `<div class="stapel">${lijst.map(kaart).join('')}</div>`
+      : `<div class="leeg"><h3>De kalender van ${st.seizoen} volgt</h3>${publiekGeladen ? 'Het bestuur zet de wedstrijden hier zodra de kalender vastligt.' : 'De kalender kon niet geladen worden. Controleer je internetverbinding.'}</div>`}`;
+}
+
 // ---------- tekenen en navigatie
 function teken() {
   tekenKop();
   if (st.tab === 'renners') tekenRenners();
   else if (st.tab === 'wedstrijden') tekenWedstrijden();
+  else if (st.tab === 'kalender') tekenKalender();
   else tekenKlassementen();
 }
 app.addEventListener('click', e => {
@@ -345,7 +437,7 @@ async function ververs() {
 function leesHash() {
   const h = (location.hash || '').slice(1);
   if (h.startsWith('r-') && perSlug.has(h.slice(2))) { st.tab = 'renners'; st.renner = h.slice(2); }
-  else if (['renners', 'wedstrijden', 'klassementen'].includes(h)) { st.tab = h; st.renner = null; }
+  else if (['renners', 'wedstrijden', 'klassementen', 'kalender'].includes(h)) { st.tab = h; st.renner = null; }
 }
 // opnieuw tekenen zonder het zoekveld te storen (cursor blijft staan)
 function tekenBehoudFocus() {
@@ -383,8 +475,9 @@ function tekenVoetnoot() {
     if (!st.renner && (location.hash || '').startsWith('#r-')) leesHash();
     tekenBehoudFocus(); tekenVoetnoot();
   }
+  laadPubliek().then(() => { if (st.tab === 'kalender') teken(); });
   setInterval(ververs, VERVERS_MS);
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) ververs(); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { ververs(); if (st.tab === 'kalender') laadPubliek().then(() => { if (st.tab === 'kalender') teken(); }); } });
 })();
 
 
