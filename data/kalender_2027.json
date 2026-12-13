@@ -1,6 +1,6 @@
 {
     "seizoen":  2027,
-    "bijgewerkt":  "2026-12-13",
+    "bijgewerkt":  "2026-12-14",
     "opmerking":  "Kalender 2027 (vastgelegde wedstrijden). Wordt later gemaakt door ATB Timing.",
     "wedstrijden":  [
                         {
@@ -70,12 +70,12 @@
                         },
                         {
                             "r":  14,
-                            "d":  "2027-09-05",
+                            "d":  "2027-09-12",
                             "n":  "Lichtaart"
                         },
                         {
                             "r":  15,
-                            "d":  "2027-09-26",
+                            "d":  "2027-09-25",
                             "n":  "Diepenbeek"
                         },
                         {
