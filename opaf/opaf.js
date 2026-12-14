@@ -89,7 +89,7 @@
       if (weg.length) zetGem();
       const tijden = new Map(); for (const [k, v] of per) tijden.set(k, [...v].sort((a, b) => a - b));
       uit.push({ R: rondAf(getal(w.r)), N: String(w.n ?? ''), D: String(w.d ?? ''), Gem: gem, Aantal: aantal, Tijden: tijden, Renners: renners, Index: index,
-                 Starters: starters, Dag: dag, Start: null, Rijen: w.rijen || [] });
+                 Starters: starters, Dag: dag, Start: null });
     }
     return uit;
   }
@@ -291,9 +291,20 @@
       const i = LADDER.indexOf(x.Klasse);
       const g = k => (k && w.Gem.has(k)) ? w.Gem.get(k) : null;
       uit.push({ R: w.R, N: w.N, D: w.D, Klasse: x.Klasse, Cat: x.Cat, Plaats: x.Plaats, Rondes: x.Rondes, Gem: x.Gem, Renner: x, Wed: w,
-                 KlasseGem: g(x.Klasse), Boven: i > 0 ? g(LADDER[i - 1]) : null, Onder: (i >= 0 && i < LADDER.length - 1) ? g(LADDER[i + 1]) : null });
+                 KlasseGem: g(x.Klasse), Boven: i > 0 ? g(LADDER[i - 1]) : null, Onder: (i >= 0 && i < LADDER.length - 1) ? g(LADDER[i + 1]) : null,
+                 Dames: damesPlaats(w, x) });
     }
     return uit;
+  }
+  // Plaats van een dame (categorie DAM) tussen de dames van haar reeks (klasse), bv. '2/5' (Get-OpAfDamesPlaats).
+  // Volgens de plaats in de klasse; alleen dames met een rondetijd tellen mee. Geen dame: lege tekst.
+  function damesPlaats(w, x) {
+    if (!x || x.Cat !== 'DAM') return '';
+    const p = getal(x.Plaats);
+    const dames = w.Renners.filter(y => y.Cat === 'DAM' && y.Klasse === x.Klasse);
+    if (!(p > 0)) return `?/${dames.length}`;
+    const voor = dames.filter(y => { const q = getal(y.Plaats); return q > 0 && q < p; }).length;
+    return `${voor + 1}/${dames.length}`;
   }
 
   // Overzicht klassewissels: beslissingen 'aanpassen' en de echte wissels in de uitslagen
@@ -374,43 +385,10 @@
     }
     return regels.join('\n');
   }
-  // ---- dames (niet in ATB Timing): hoeveelste dame in de totaaluitslag van een wedstrijd.
-  // Totaaluitslag zoals TotaalRang in Race Result (teamklassement): A (met A40+), B (met B50+), C, D, E na elkaar;
-  // per klasse meeste rondes, dan snelste tijd. Dagrenners, E-bike, OPEN en jeugd tellen niet. Niet gestart (0 rondes) telt niet.
-  function totaalVolgorde(rijen) {
-    const uit = [];
-    for (const ruw of rijen || []) {
-      const rij = Array.isArray(ruw) ? ruw : [];
-      if (rij.length < 8 || String(rij[4] ?? '') === 'DAG') continue;
-      const kl = String(rij[2] ?? ''), hoofd = HOOFDKLASSE[kl] || kl, ki = LADDER.indexOf(hoofd);
-      const ro = getal(rij[6]);
-      if (ki < 0 || ro < 1) continue;
-      uit.push({ Bib: rondAf(getal(rij[0])), Naam: String(rij[1] ?? ''), Klasse: kl, Club: String(rij[3] ?? ''), Cat: String(rij[4] ?? ''),
-                 Plaats: String(rij[5] ?? ''), Rondes: ro, Tijd: String(rij[7] ?? ''), Sleutel: rennerSleutel(rij), _k: ki, _s: seconden(String(rij[7] ?? '')) });
-    }
-    uit.sort((a, b) => a._k - b._k || b.Rondes - a.Rondes || a._s - b._s || a.Bib - b.Bib);
-    uit.forEach((x, i) => { x.Totaal = i + 1; });
-    return uit;
-  }
-  function dames(w) {
-    const alle = totaalVolgorde(w && w.Rijen);
-    return alle.filter(x => x.Cat === 'DAM').map((x, i) => ({ ...x, Dame: i + 1, Van: 0 })).map((x, _, l) => ({ ...x, Van: l.length }));
-  }
-  // per renster: haar plaats bij de dames in elke wedstrijd van het seizoen
-  function damesSeizoen(weds) {
-    const per = new Map();
-    for (const w of weds || []) for (const x of dames(w)) {
-      if (!per.has(x.Sleutel)) per.set(x.Sleutel, { Sleutel: x.Sleutel, Bib: x.Bib, Naam: x.Naam, Club: x.Club, Klasse: x.Klasse, Plaatsen: [] });
-      const p = per.get(x.Sleutel); p.Klasse = x.Klasse; p.Club = x.Club || p.Club; p.Plaatsen.push({ R: w.R, N: w.N, Dame: x.Dame, Van: x.Van });
-    }
-    const l = [...per.values()];
-    for (const p of l) { p.Aantal = p.Plaatsen.length; p.Beste = Math.min(...p.Plaatsen.map(x => x.Dame)); p.Gem = p.Plaatsen.reduce((s, x) => s + x.Dame, 0) / p.Aantal; }
-    return l.sort((a, b) => b.Aantal - a.Aantal || a.Gem - b.Gem || a.Naam.localeCompare(b.Naam));
-  }
   function grootteTekst(h) { return LADDER.map(k => `${k} ${h.Nu.get(k).toFixed(1)} > ${h.Voorstel.get(k).toFixed(1)}`).join('   '); }
 
   const OpAf = { LADDER, MIN_RENNERS, STANDAARD_MARGE, STANDAARD_OPGESCHOVEN, SEIZOEN_R, SEIZOEN_MIN_WED, GRENS_E, E_KAT,
     getal, seconden, rondAf, formatRonde, zoekNaam, rennerSleutel, mediaan, gemRonde, wedstrijden, zetStartvolgorde, test,
-    sleutelBeslissing, beslissing, zetBeslissing, datumTijd, kandidaten, herverdeling, verloop, wissels, zoekRenners, lijstTekst, grootteTekst, datumNl, totaalVolgorde, dames, damesSeizoen };
+    sleutelBeslissing, beslissing, zetBeslissing, datumTijd, kandidaten, herverdeling, verloop, wissels, zoekRenners, lijstTekst, grootteTekst, datumNl, damesPlaats };
   if (typeof module === 'object' && module.exports) module.exports = OpAf; else root.OpAf = OpAf;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

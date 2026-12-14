@@ -192,12 +192,10 @@
         <button type="button" role="tab" data-tab="kandidaten" aria-selected="${st.tab === 'kandidaten'}">Kandidaten <small>${st.kand.length}</small></button>
         <button type="button" role="tab" data-tab="wissels" aria-selected="${st.tab === 'wissels'}">Klassewissels</button>
         <button type="button" role="tab" data-tab="zoek" aria-selected="${st.tab === 'zoek'}">Renner</button>
-        <button type="button" role="tab" data-tab="dames" aria-selected="${st.tab === 'dames'}">Dames</button>
       </nav>` : (st.fout ? '' : `<div class="leeg"><h3>Nog geen wedstrijden met tijden in ${esc(st.seizoen)}</h3>Kies hierboven een ander seizoen.</div>`)}`;
     if (st.wed.length) {
       if (st.tab === 'kandidaten') html += tekenKandidaten(w);
       else if (st.tab === 'wissels') html += tekenWissels();
-      else if (st.tab === 'dames') html += tekenDames(w);
       else html += tekenZoek();
     }
     html += `<p class="bron">Bron: ${esc(st.bron || '–')} · beslissingen: Dropbox${st.wortel && st.wortel.startsWith('ns:') ? ' (gedeelde map)' : ''} · versie ${esc(CFG.versie)}</p></div>`;
@@ -283,33 +281,6 @@
         : `<div class="leeg">Niemand gevonden met ‘${esc(st.zoek)}’ in ${esc(st.seizoen)}.</div>`) : ''}</section>`;
   }
 
-  // ---- dames: hoeveelste dame in de totaaluitslag (A, B, C, D, E na elkaar; meeste rondes, dan tijd; zonder dagrenners)
-  function tekenDames(w) {
-    const uitleg = 'Totaaluitslag zoals voor het teamklassement: eerst alle A (met A40+), dan B (met B50+), C, D en E; per klasse meeste rondes, dan snelste tijd. Dagrenners en niet-gestarten tellen niet.';
-    if (heel()) {
-      const l = O.damesSeizoen(st.wed);
-      return `<section class="groep"><h2>Dames ${esc(st.seizoen)} <small>${l.length}</small></h2>
-        <p class="klein">Per renster haar plaats bij de dames in elke wedstrijd. ${esc(uitleg)}</p>
-        <div class="werkbalk"><button type="button" class="knop" data-actie="kopieerDames">Kopiëren</button></div>
-        ${l.length ? `<div class="lijst">${l.map(x => `<div class="wisselrij"><span class="bord">${x.Bib}</span>
-          <span class="wie"><b>${esc(x.Naam)}</b><small>${esc(x.Club || 'geen club')} · ${esc(x.Klasse)} · ${x.Aantal} wedstr. · beste ${x.Beste}e · gem. ${komma(x.Gem)}</small>
-          <small>${x.Plaatsen.map(p => `${rnr(p.R)} ${p.Dame}e`).join(' · ')}</small></span></div>`).join('')}</div>` : '<div class="leeg">Geen dames gevonden.</div>'}</section>`;
-    }
-    if (!w) return '';
-    const l = O.dames(w);
-    return `<section class="groep"><h2>Dames ${rnr(w.R)} ${esc(w.N)} <small>${l.length}</small></h2>
-      <p class="klein">${esc(uitleg)}</p>
-      <div class="werkbalk"><button type="button" class="knop" data-actie="kopieerDames">Kopiëren</button></div>
-      ${l.length ? `<div class="lijst">${l.map(x => `<div class="wisselrij"><span class="bord">${x.Bib}</span>
-        <span class="wie"><b>${esc(x.Naam)}</b><small>${esc(x.Club || 'geen club')} · ${esc(x.Klasse)} pl. ${esc(x.Plaats) || '–'} · ${x.Rondes} rondes · ${esc(x.Tijd) || '–'} · totaal ${x.Totaal}e</small></span>
-        <span class="wissel">${x.Dame}e<i aria-hidden="true"> dame</i></span></div>`).join('')}</div>` : '<div class="leeg">Geen dames in deze wedstrijd.</div>'}</section>`;
-  }
-  function damesTekst() {
-    if (heel()) return O.damesSeizoen(st.wed).map(x => `${x.Naam} (${x.Bib}, ${x.Klasse}): ${x.Plaatsen.map(p => `${rnr(p.R)} ${p.Dame}e`).join(', ')}`).join('\n');
-    const w = st.wed.find(x => x.R === st.r);
-    return w ? `Dames ${rnr(w.R)} ${w.N}\n` + O.dames(w).map(x => `${x.Dame}. ${x.Naam} (${x.Bib}) ${x.Klasse} pl. ${x.Plaats} - ${x.Rondes} rondes ${x.Tijd}`).join('\n') : '';
-  }
-
   // ---- verloop van één renner (paneel)
   function toonVerloop(sleutel, naam) {
     const rijen = O.verloop(st.wed, sleutel);
@@ -322,12 +293,13 @@
       return { t: tekst, c: /^opgaan/.test(tekst) ? 'op' : /^afzakken/.test(tekst) ? 'af' : '' };
     };
     const eerste = rijen[0];
+    const dam = rijen.some(v => v.Dames);   // kolom 'Dames' alleen bij een renster: plaats tussen de dames van haar reeks
     const p = $('paneel');
     p.innerHTML = `<div class="paneel-kop"><div><h2 id="paneelTitel">${esc(naam || (eerste ? eerste.Renner.Naam : ''))}</h2>
         <p class="klein">${eerste ? `nr. ${eerste.Renner.Bib} · ${esc(eerste.Renner.Club || 'geen club')} · ` : ''}verloop ${esc(st.seizoen)} (${rijen.length} wedstrijden met een tijd)</p></div>
         <button type="button" class="sluit" data-actie="sluit" aria-label="Sluiten">×</button></div>
-      <div class="paneel-inhoud">${rijen.length ? `<div class="tabel-wrap"><table><thead><tr><th>Wedstrijd</th><th class="breed">Kl.</th><th class="r breed">Pl.</th><th class="r">Gem.</th><th class="r">Eigen</th><th class="r">Erboven</th><th class="r">Eronder</th></tr></thead><tbody>${
-        rijen.map(v => { const o = oordeel(v); return `<tr class="${o.c}"><td><b>${rnr(v.R)}</b> ${esc(v.N)}<br><small>${datumLang(v.D)}<span class="smal-info"> · ${esc(v.Klasse)}${v.Cat === 'DAG' ? ' dag' : ''} · pl. ${esc(v.Plaats) || '–'}</span>${o.t ? '<br>' + esc(o.t) : ''}</small></td><td class="breed">${esc(v.Klasse)}${v.Cat === 'DAG' ? ' <small>dag</small>' : ''}</td><td class="r breed">${esc(v.Plaats) || '–'}</td><td class="r"><b>${fr(v.Gem)}</b></td><td class="r">${fr(v.KlasseGem) || '–'}</td><td class="r">${fr(v.Boven) || '–'}</td><td class="r">${fr(v.Onder) || '–'}</td></tr>`; }).join('')
+      <div class="paneel-inhoud">${rijen.length ? `<div class="tabel-wrap"><table><thead><tr><th>Wedstrijd</th><th class="breed">Kl.</th><th class="r breed">Pl.</th>${dam ? '<th class="r breed">Dames</th>' : ''}<th class="r">Gem.</th><th class="r">Eigen</th><th class="r">Erboven</th><th class="r">Eronder</th></tr></thead><tbody>${
+        rijen.map(v => { const o = oordeel(v); return `<tr class="${o.c}"><td><b>${rnr(v.R)}</b> ${esc(v.N)}<br><small>${datumLang(v.D)}<span class="smal-info"> · ${esc(v.Klasse)}${v.Cat === 'DAG' ? ' dag' : ''} · pl. ${esc(v.Plaats) || '–'}${v.Dames ? ' · dame ' + esc(v.Dames) : ''}</span>${o.t ? '<br>' + esc(o.t) : ''}</small></td><td class="breed">${esc(v.Klasse)}${v.Cat === 'DAG' ? ' <small>dag</small>' : ''}</td><td class="r breed">${esc(v.Plaats) || '–'}</td>${dam ? `<td class="r breed">${esc(v.Dames) || '–'}</td>` : ''}<td class="r"><b>${fr(v.Gem)}</b></td><td class="r">${fr(v.KlasseGem) || '–'}</td><td class="r">${fr(v.Boven) || '–'}</td><td class="r">${fr(v.Onder) || '–'}</td></tr>`; }).join('')
       }</tbody></table></div><p class="klein">Mediaan van de gemiddelde ronde (ronde 2 tot de laatste) van zijn klasse, de klasse erboven en eronder. Groen = in aanmerking om op te gaan, rood = om af te zakken (met de marge en instellingen van hierboven).</p>` : '<div class="leeg">Geen wedstrijden met een tijd gevonden.</div>'}</div>`;
     p.hidden = false; $('paneelAchter').hidden = false; document.body.classList.add('paneel-open');
     p.querySelector('.sluit').focus();
@@ -446,7 +418,6 @@
       const w = st.wed.find(x => x.R === st.r);
       kopieer(O.lijstTekst({ kand: st.kand, r: st.r, wed: w, marge: st.marge, minOp: st.minOp, topN: topN(), herv: st.herv, seizoen: st.seizoen, uitNamen: st.wed.filter(x => st.uit.includes(x.R)).map(x => x.N) }));
     }
-    else if (actie === 'kopieerDames') kopieer(damesTekst());
     else if (actie === 'kopieerWissels') {
       const l = O.wissels(st.wed, st.besl);
       kopieer([`Klassewissels ${st.seizoen}`, '', ...l.map(x => `${x.Wedstrijd.padEnd(18)} nr ${String(x.Bib).padEnd(4)} ${x.Naam.padEnd(28)} ${x.Van} -> ${x.Naar}   ${x.Wanneer}; ${x.Status}`)].join('\n'));
