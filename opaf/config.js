@@ -1,7 +1,7 @@
 // ATB Opgaan en afzakken - instellingen (config.js)
 // Pas alleen dit bestand aan als een adres of de Dropbox-app verandert. Uitleg: LEESMIJ.txt.
 window.OPAF_CONFIG = {
-  versie: '1.0',
+  versie: '1.1',
 
   // App key van de Dropbox-app "ATB Opgaan en afzakken" (dropbox.com/developers/apps → Settings → App key).
   // Geen geheim: de app gebruikt PKCE, er is geen App secret nodig.

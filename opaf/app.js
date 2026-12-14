@@ -192,10 +192,12 @@
         <button type="button" role="tab" data-tab="kandidaten" aria-selected="${st.tab === 'kandidaten'}">Kandidaten <small>${st.kand.length}</small></button>
         <button type="button" role="tab" data-tab="wissels" aria-selected="${st.tab === 'wissels'}">Klassewissels</button>
         <button type="button" role="tab" data-tab="zoek" aria-selected="${st.tab === 'zoek'}">Renner</button>
+        <button type="button" role="tab" data-tab="dames" aria-selected="${st.tab === 'dames'}">Dames</button>
       </nav>` : (st.fout ? '' : `<div class="leeg"><h3>Nog geen wedstrijden met tijden in ${esc(st.seizoen)}</h3>Kies hierboven een ander seizoen.</div>`)}`;
     if (st.wed.length) {
       if (st.tab === 'kandidaten') html += tekenKandidaten(w);
       else if (st.tab === 'wissels') html += tekenWissels();
+      else if (st.tab === 'dames') html += tekenDames(w);
       else html += tekenZoek();
     }
     html += `<p class="bron">Bron: ${esc(st.bron || '–')} · beslissingen: Dropbox${st.wortel && st.wortel.startsWith('ns:') ? ' (gedeelde map)' : ''} · versie ${esc(CFG.versie)}</p></div>`;
@@ -279,6 +281,33 @@
       <div class="zoek"><input id="zoekVeld" type="search" inputmode="search" autocomplete="off" placeholder="bv. Peeters of 583" value="${esc(st.zoek)}" aria-label="Naam of rugnummer"></div>
       ${st.zoek.trim() ? (gev.length ? `<div class="lijst">${gev.slice(0, 40).map(x => `<button type="button" class="wisselrij knoprij" data-renner="${esc(x.Sleutel)}"><span class="bord">${x.Bib}</span><span class="wie"><b>${esc(x.Naam)}</b><small>${esc(x.Club || 'geen club')} · ${esc(x.Klasse)}</small></span><span class="pijl" aria-hidden="true">›</span></button>`).join('')}</div>`
         : `<div class="leeg">Niemand gevonden met ‘${esc(st.zoek)}’ in ${esc(st.seizoen)}.</div>`) : ''}</section>`;
+  }
+
+  // ---- dames: hoeveelste dame in de totaaluitslag (A, B, C, D, E na elkaar; meeste rondes, dan tijd; zonder dagrenners)
+  function tekenDames(w) {
+    const uitleg = 'Totaaluitslag zoals voor het teamklassement: eerst alle A (met A40+), dan B (met B50+), C, D en E; per klasse meeste rondes, dan snelste tijd. Dagrenners en niet-gestarten tellen niet.';
+    if (heel()) {
+      const l = O.damesSeizoen(st.wed);
+      return `<section class="groep"><h2>Dames ${esc(st.seizoen)} <small>${l.length}</small></h2>
+        <p class="klein">Per renster haar plaats bij de dames in elke wedstrijd. ${esc(uitleg)}</p>
+        <div class="werkbalk"><button type="button" class="knop" data-actie="kopieerDames">Kopiëren</button></div>
+        ${l.length ? `<div class="lijst">${l.map(x => `<div class="wisselrij"><span class="bord">${x.Bib}</span>
+          <span class="wie"><b>${esc(x.Naam)}</b><small>${esc(x.Club || 'geen club')} · ${esc(x.Klasse)} · ${x.Aantal} wedstr. · beste ${x.Beste}e · gem. ${komma(x.Gem)}</small>
+          <small>${x.Plaatsen.map(p => `${rnr(p.R)} ${p.Dame}e`).join(' · ')}</small></span></div>`).join('')}</div>` : '<div class="leeg">Geen dames gevonden.</div>'}</section>`;
+    }
+    if (!w) return '';
+    const l = O.dames(w);
+    return `<section class="groep"><h2>Dames ${rnr(w.R)} ${esc(w.N)} <small>${l.length}</small></h2>
+      <p class="klein">${esc(uitleg)}</p>
+      <div class="werkbalk"><button type="button" class="knop" data-actie="kopieerDames">Kopiëren</button></div>
+      ${l.length ? `<div class="lijst">${l.map(x => `<div class="wisselrij"><span class="bord">${x.Bib}</span>
+        <span class="wie"><b>${esc(x.Naam)}</b><small>${esc(x.Club || 'geen club')} · ${esc(x.Klasse)} pl. ${esc(x.Plaats) || '–'} · ${x.Rondes} rondes · ${esc(x.Tijd) || '–'} · totaal ${x.Totaal}e</small></span>
+        <span class="wissel">${x.Dame}e<i aria-hidden="true"> dame</i></span></div>`).join('')}</div>` : '<div class="leeg">Geen dames in deze wedstrijd.</div>'}</section>`;
+  }
+  function damesTekst() {
+    if (heel()) return O.damesSeizoen(st.wed).map(x => `${x.Naam} (${x.Bib}, ${x.Klasse}): ${x.Plaatsen.map(p => `${rnr(p.R)} ${p.Dame}e`).join(', ')}`).join('\n');
+    const w = st.wed.find(x => x.R === st.r);
+    return w ? `Dames ${rnr(w.R)} ${w.N}\n` + O.dames(w).map(x => `${x.Dame}. ${x.Naam} (${x.Bib}) ${x.Klasse} pl. ${x.Plaats} - ${x.Rondes} rondes ${x.Tijd}`).join('\n') : '';
   }
 
   // ---- verloop van één renner (paneel)
@@ -417,6 +446,7 @@
       const w = st.wed.find(x => x.R === st.r);
       kopieer(O.lijstTekst({ kand: st.kand, r: st.r, wed: w, marge: st.marge, minOp: st.minOp, topN: topN(), herv: st.herv, seizoen: st.seizoen, uitNamen: st.wed.filter(x => st.uit.includes(x.R)).map(x => x.N) }));
     }
+    else if (actie === 'kopieerDames') kopieer(damesTekst());
     else if (actie === 'kopieerWissels') {
       const l = O.wissels(st.wed, st.besl);
       kopieer([`Klassewissels ${st.seizoen}`, '', ...l.map(x => `${x.Wedstrijd.padEnd(18)} nr ${String(x.Bib).padEnd(4)} ${x.Naam.padEnd(28)} ${x.Van} -> ${x.Naar}   ${x.Wanneer}; ${x.Status}`)].join('\n'));
